@@ -3,6 +3,14 @@ import type { CodeCheckStatus, SectionResult } from './schema.ts'
 export const NA = '공개 정보 없음'
 export const MOCK_NOTICE = '샘플 데이터입니다. 실제 조사 결과가 아닙니다.'
 
+export const ERROR_MESSAGES = {
+  401: '접속 코드를 확인해 주세요.',
+  429: '요청이 많거나 API 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.',
+  502: '조사 결과를 받지 못했습니다. 다시 시도해 주세요.',
+  503: '서버 환경변수를 확인해 주세요.',
+  504: '조사 시간이 초과되었습니다. 이 항목만 다시 시도해 주세요.',
+} as const
+
 export const fmtNum = (n: number | null | undefined, maxDigits = 2) =>
   n == null || !Number.isFinite(n) ? NA : n.toLocaleString('en-US', { maximumFractionDigits: maxDigits })
 
