@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fmtNum, fmtPct, fmtYear } from '../../../shared/format.ts'
 import type { SectionResult } from '../../../shared/schema.ts'
+import { CAGR_MISMATCH_LABEL, CAGR_TOLERANCE_PP, cagrCheck } from '../../../shared/verify.ts'
 import { SourceRefs } from '../Sources.tsx'
 import { Na, TableWrap } from '../TableWrap.tsx'
 
@@ -46,24 +47,38 @@ export function MarketView({ result }: { result: SectionResult<'market'> }) {
         <thead>
           <tr>
             <th>조사기관</th><th>시장 정의 범위</th><th>기준연도</th><th>기준값 (십억 USD)</th>
-            <th>예측연도</th><th>예측값 (십억 USD)</th><th>발표 CAGR</th><th>출처</th>
+            <th>예측연도</th><th>예측값 (십억 USD)</th><th>발표 CAGR</th><th>계산 CAGR</th><th>출처</th>
           </tr>
         </thead>
         <tbody>
-          {estimates.map((e, i) => (
-            <tr key={i}>
-              <td className="font-medium">{e.publisher}</td>
-              <td className="min-w-48">{e.scope}</td>
-              <td><Na value={fmtYear(e.baseYear)} /></td>
-              <td className="text-right"><Na value={fmtNum(e.baseValueUsdB)} /></td>
-              <td><Na value={fmtYear(e.forecastYear)} /></td>
-              <td className="text-right"><Na value={fmtNum(e.forecastValueUsdB)} /></td>
-              <td className="text-right"><Na value={fmtPct(e.publishedCagrPct)} /></td>
-              <td><SourceRefs ids={e.sourceIds} sources={result.sources} /></td>
-            </tr>
-          ))}
+          {estimates.map((e, i) => {
+            const cagr = cagrCheck(e)
+            return (
+              <tr key={i}>
+                <td className="font-medium">{e.publisher}</td>
+                <td className="min-w-48">{e.scope}</td>
+                <td><Na value={fmtYear(e.baseYear)} /></td>
+                <td className="text-right"><Na value={fmtNum(e.baseValueUsdB)} /></td>
+                <td><Na value={fmtYear(e.forecastYear)} /></td>
+                <td className="text-right"><Na value={fmtNum(e.forecastValueUsdB)} /></td>
+                <td className="text-right"><Na value={fmtPct(e.publishedCagrPct)} /></td>
+                <td className="text-right">
+                  {cagr.calculated == null ? <span className="text-muted">계산 불가</span> : fmtPct(cagr.calculated)}
+                  {cagr.mismatch && (
+                    <span className="mt-1 block rounded border border-warn/60 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-warn">
+                      {CAGR_MISMATCH_LABEL}
+                    </span>
+                  )}
+                </td>
+                <td><SourceRefs ids={e.sourceIds} sources={result.sources} /></td>
+              </tr>
+            )
+          })}
         </tbody>
       </TableWrap>
+      <p className="text-sm text-muted">
+        계산 CAGR은 기준값과 예측값으로 코드가 계산한 값입니다. 발표 CAGR과 {CAGR_TOLERANCE_PP}%p 이상 차이 나면 표시합니다.
+      </p>
     </div>
   )
 }

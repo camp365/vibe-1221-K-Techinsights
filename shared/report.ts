@@ -4,8 +4,9 @@ import {
 } from './format.ts'
 import {
   SECTION_IDS, SECTION_LABELS,
-  type AnalysisInput, type InsightsResult, type SectionId, type SectionResult,
+  type AnalysisInput, type InsightsResult, type SectionDataMap, type SectionId, type SectionResult,
 } from './schema.ts'
+import { CAGR_MISMATCH_LABEL, CAGR_TOLERANCE_PP, EVIDENCE_LABELS, cagrCheck, evidenceLevel } from './verify.ts'
 
 export type ReportInput = {
   input: AnalysisInput
@@ -26,6 +27,12 @@ const tableRow = (cells: string[]) => `| ${cells.map(escapeCell).join(' | ')} |`
 
 function table(head: string[], rows: string[][]) {
   return [tableRow(head), `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(tableRow)].join('\n')
+}
+
+function cagrText(e: SectionDataMap['market']['estimates'][number]) {
+  const { calculated, mismatch } = cagrCheck(e)
+  if (calculated == null) return '계산 불가'
+  return mismatch ? `${fmtPct(calculated)} (${CAGR_MISMATCH_LABEL})` : fmtPct(calculated)
 }
 
 function collectSources(results: ReportInput['results']) {
@@ -74,7 +81,8 @@ export function buildReport({ input, results, insights, createdAt }: ReportInput
       seen.add(g.n)
       out.push(`[[${g.n}]](${g.url.replace(/\|/g, '%7C')})`)
     }
-    return out.length ? out.join(' ') : '근거 없음'
+    const badge = EVIDENCE_LABELS[evidenceLevel(ids, results[id]?.sources ?? [])]
+    return out.length ? `${badge} ${out.join(' ')}` : badge
   }
 
   const all = Object.values(results)
@@ -112,12 +120,12 @@ export function buildReport({ input, results, insights, createdAt }: ReportInput
   }
 
   section('2', 'market', (r) => r.id !== 'market' ? [] : [table(
-    ['조사기관', '시장 정의 범위', '기준연도', '기준값 (십억 USD)', '예측연도', '예측값 (십억 USD)', '발표 CAGR', '출처'],
+    ['조사기관', '시장 정의 범위', '기준연도', '기준값 (십억 USD)', '예측연도', '예측값 (십억 USD)', '발표 CAGR', '계산 CAGR', '출처'],
     r.data.estimates.map((e) => [
       e.publisher, e.scope, fmtYear(e.baseYear), fmtNum(e.baseValueUsdB), fmtYear(e.forecastYear),
-      fmtNum(e.forecastValueUsdB), fmtPct(e.publishedCagrPct), refs('market', e.sourceIds),
+      fmtNum(e.forecastValueUsdB), fmtPct(e.publishedCagrPct), cagrText(e), refs('market', e.sourceIds),
     ]),
-  )])
+  ), '', `계산 CAGR은 기준값과 예측값으로 코드가 계산한 값입니다. 발표 CAGR과 ${CAGR_TOLERANCE_PP}%p 이상 차이 나면 "${CAGR_MISMATCH_LABEL}"로 표시합니다.`])
 
   section('3', 'competitors', (r) => r.id !== 'competitors' ? [] : [table(
     ['기업', '국가', '위치', '주요 제품', '강점', '약점', '최근 동향', '출처'],
@@ -219,12 +227,17 @@ export function buildReport({ input, results, insights, createdAt }: ReportInput
       checks.push(`- ${SECTION_LABELS[id]}: ${input.sections.includes(id) ? '조사 실패' : '선택하지 않은 항목'}`)
       continue
     }
-    for (const row of rowsOf(r)) {
+    for (const [i, row] of rowsOf(r).entries()) {
       const reasons: string[] = []
-      if (!row.sourceIds.some((s) => local.get(id)?.has(s))) reasons.push('근거 없음 · 확인 필요')
+      if (evidenceLevel(row.sourceIds, r.sources) === 'none') reasons.push(EVIDENCE_LABELS.none)
       if (r.id === 'ksic' || r.id === 'ipc') {
         const { status } = codeStatus(r, row.label)
         if (status !== 'verified') reasons.push(`코드 ${CODE_STATUS_LABELS[status]}`)
+      }
+      if (r.id === 'market') {
+        const e = r.data.estimates[i]
+        const { calculated, mismatch } = cagrCheck(e)
+        if (mismatch) reasons.push(`CAGR ${CAGR_MISMATCH_LABEL} (발표 ${fmtPct(e.publishedCagrPct)}, 계산 ${fmtPct(calculated)})`)
       }
       if (reasons.length) checks.push(`- ${SECTION_LABELS[id]} · ${row.label}: ${reasons.join(', ')}`)
     }

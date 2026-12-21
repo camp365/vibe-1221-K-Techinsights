@@ -1,16 +1,30 @@
 import { safeUrl } from '../../shared/format.ts'
 import type { Source } from '../../shared/schema.ts'
+import { EVIDENCE_LABELS, evidenceLevel, type EvidenceLevel } from '../../shared/verify.ts'
+
+const BADGE_TONE: Record<EvidenceLevel, string> = {
+  multi: 'border-accent/60 text-accent',
+  single: 'border-line text-muted',
+  none: 'border-warn/60 text-warn',
+}
+
+export function EvidenceBadge({ ids, sources }: { ids: string[]; sources: Source[] }) {
+  const level = evidenceLevel(ids, sources)
+  return (
+    <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${BADGE_TONE[level]}`}>
+      {EVIDENCE_LABELS[level]}
+    </span>
+  )
+}
 
 export function SourceRefs({ ids, sources }: { ids: string[]; sources: Source[] }) {
   const linked = [...new Set(ids)]
     .map((id) => sources.find((s) => s.id === id))
     .filter((s): s is Source => Boolean(s && safeUrl(s.url)))
 
-  if (linked.length === 0) {
-    return <span className="text-xs font-medium whitespace-nowrap text-warn">근거 없음</span>
-  }
   return (
-    <span className="inline-flex flex-wrap gap-1">
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <EvidenceBadge ids={ids} sources={sources} />
       {linked.map((s) => (
         <a
           key={s.id}

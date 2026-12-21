@@ -50,6 +50,25 @@ describe('buildReport', () => {
   it('shows null values as "공개 정보 없음"', () => {
     expect(buildReport(base())).toContain('공개 정보 없음')
   })
+
+  it('shows evidence badges, calculated CAGR and lists the mismatch in chapter 10', () => {
+    const market: SectionResult = {
+      id: 'market', model: 'm', generatedAt: '', isMock: false,
+      sources: [{ id: 'S1', url: 'https://a.com/1', title: 'A' }, { id: 'S2', url: 'https://b.com/2', title: 'B' }],
+      data: {
+        summary: '요약',
+        estimates: [
+          { publisher: 'Gap Inc', scope: '', baseYear: 2024, baseValueUsdB: 0.833, forecastYear: 2032, forecastValueUsdB: 1.335, publishedCagrPct: 7.1, sourceIds: ['S1', 'S2'] },
+          { publisher: 'No Source', scope: '', baseYear: null, baseValueUsdB: null, forecastYear: null, forecastValueUsdB: null, publishedCagrPct: null, sourceIds: [] },
+        ],
+      },
+    }
+    const md = buildReport(base({ results: { market }, insights: null, input: { ...input, sections: ['market'] } }))
+    expect(md).toContain('| 7.1% | 6.1% (발표값과 계산값 차이) | 출처 2곳 이상 [[1]](https://a.com/1) [[2]](https://b.com/2) |')
+    expect(md).toContain('| 계산 불가 | 근거 없음 · 확인 필요 |')
+    expect(md).toContain('- 글로벌 시장 규모 · Gap Inc: CAGR 발표값과 계산값 차이 (발표 7.1%, 계산 6.1%)')
+    expect(md).toContain('- 글로벌 시장 규모 · No Source: 근거 없음 · 확인 필요')
+  })
 })
 
 describe('helpers', () => {

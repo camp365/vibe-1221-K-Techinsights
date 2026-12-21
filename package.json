@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "ksic:import": "node scripts/import-ksic.ts"
   },
   "dependencies": {
     "nitro": "3.0.261211-rc",

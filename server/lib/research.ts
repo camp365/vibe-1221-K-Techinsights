@@ -1,6 +1,6 @@
 import OpenAI from 'openai'
 import { zodTextFormat } from 'openai/helpers/zod'
-import { sectionSchemas, type SectionDataMap, type SectionId, type Source } from '../../shared/schema.ts'
+import { insightsSchema, sectionSchemas, type SectionDataMap, type SectionId, type Source } from '../../shared/schema.ts'
 
 export const DEFAULT_MODEL = 'gpt-6-luna'
 
@@ -46,9 +46,28 @@ export async function runSection<K extends SectionId>(id: K, p: Prompts) {
   return { data: structured.output_parsed as SectionDataMap[K], sources, model }
 }
 
+export async function runInsights(p: { instructions: string; input: string }) {
+  const client = new OpenAI({ maxRetries: 0 })
+  const model = process.env.OPENAI_MODEL || DEFAULT_MODEL
+
+  const res = await client.responses.parse({
+    model, store: false, reasoning: { effort: 'low' }, max_output_tokens: 12000,
+    instructions: p.instructions, input: p.input,
+    text: { format: zodTextFormat(insightsSchema, 'insights') },
+  }, { timeout: 100_000 })
+
+  if (res.status === 'incomplete') {
+    throw new EmptyResultError(`insights incomplete: ${res.incomplete_details?.reason ?? 'unknown'}`)
+  }
+  if (res.output_parsed == null) throw new EmptyResultError('insights returned no parsed output')
+
+  return { data: res.output_parsed, model }
+}
+
 const cleanUrl = (raw: string): string | null => {
   try {
     const u = new URL(raw)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
     u.searchParams.delete('utm_source')
     return u.href
   } catch {
