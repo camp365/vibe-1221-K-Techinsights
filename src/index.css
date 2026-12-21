@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --color-paper: #f7f8f6;
+  --color-ink: #18222b;
+  --color-accent: #0b6b66;
+  --color-accent-soft: #e3efed;
+  --color-warn: #b4540a;
+  --color-warn-soft: #fbeee2;
+  --color-muted: #55626c;
+  --color-line: #d9ded9;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-1 rounded-md border px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  .data-table {
+    @apply w-full border-collapse text-sm;
+  }
+  .data-table th {
+    @apply border-b border-line bg-paper px-3 py-2 text-left align-bottom font-semibold whitespace-nowrap;
+  }
+  .data-table td {
+    @apply border-b border-line px-3 py-2 align-top;
+  }
+  .btn-primary {
+    @apply btn border-accent bg-accent text-white hover:bg-[#095753];
+  }
+  .btn-secondary {
+    @apply btn border-line bg-white text-ink hover:border-accent hover:text-accent;
+  }
+  .btn-warn {
+    @apply btn border-warn bg-white text-warn hover:bg-warn-soft;
+  }
+  .field {
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink placeholder:text-[#8a959c] aria-invalid:border-warn;
+  }
+  .card {
+    @apply rounded-lg border border-line bg-white p-4 sm:p-6;
+  }
+}
+
+.report-md {
+  @apply text-[15px] leading-7;
+}
+.report-md h1 {
+  @apply mb-3 text-2xl font-bold;
+}
+.report-md h2 {
+  @apply mt-8 mb-3 border-b border-line pb-1 text-xl font-bold;
+}
+.report-md h3 {
+  @apply mt-5 mb-2 text-lg font-semibold;
+}
+.report-md p {
+  @apply my-2;
+}
+.report-md ul {
+  @apply my-2 list-disc pl-6;
+}
+.report-md ol {
+  @apply my-2 list-decimal pl-6;
+}
+.report-md a {
+  @apply text-accent underline underline-offset-2;
+}
+.report-md table {
+  @apply my-3 w-full border-collapse text-sm;
+}
+.report-md th {
+  @apply border-b border-line bg-paper px-3 py-2 text-left font-semibold whitespace-nowrap;
+}
+.report-md td {
+  @apply border-b border-line px-3 py-2 align-top;
+}
