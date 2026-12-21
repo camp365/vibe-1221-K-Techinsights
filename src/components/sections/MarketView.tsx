@@ -55,7 +55,7 @@ export function MarketView({ result }: { result: SectionResult<'market'> }) {
             const cagr = cagrCheck(e)
             return (
               <tr key={i}>
-                <td className="font-medium">{e.publisher}</td>
+                <td className="min-w-32 font-medium">{e.publisher}</td>
                 <td className="min-w-48">{e.scope}</td>
                 <td><Na value={fmtYear(e.baseYear)} /></td>
                 <td className="text-right"><Na value={fmtNum(e.baseValueUsdB)} /></td>

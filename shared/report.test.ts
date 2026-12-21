@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mockInsights, mockSection } from '../server/mocks/index.ts'
 import { MOCK_NOTICE } from './format.ts'
-import { buildReport, escapeCell, reportFileName, type ReportInput } from './report.ts'
+import { buildReport, escapeCell, mdUrl, reportFileName, type ReportInput } from './report.ts'
 import { SECTION_IDS, type AnalysisInput, type SectionId, type SectionResult } from './schema.ts'
 
 const input: AnalysisInput = {
@@ -36,6 +36,43 @@ describe('buildReport', () => {
     const urls = new Set(SECTION_IDS.flatMap((id) => mockSection(id).sources.map((s) => s.url)))
     expect(listed.length).toBe(urls.size)
     expect(md).toContain(`출처 수: ${urls.size}개`)
+  })
+
+  it('links every body reference [n] to entry n of the source list with the same URL', () => {
+    const md = buildReport(base())
+    const cut = md.indexOf('## 11. 출처')
+    const body = md.slice(0, cut)
+    const list = new Map(
+      [...md.slice(cut).matchAll(/^(\d+)\. \[[^\]]*\]\((\S+)\)$/gm)].map((m) => [Number(m[1]), m[2]]),
+    )
+    const refs = [...body.matchAll(/\[\[(\d+)\]\]\((\S+?)\)/g)].map((m) => [Number(m[1]), m[2]] as const)
+    expect(refs.length).toBeGreaterThan(0)
+    for (const [n, url] of refs) expect(list.get(n)).toBe(url)
+    expect([...list.keys()]).toEqual(list.size ? Array.from({ length: list.size }, (_, i) => i + 1) : [])
+
+    const perSection = SECTION_IDS.flatMap((id) => mockSection(id).sources.map((s) => s.url))
+    for (const url of perSection) expect([...list.values()]).toContain(url)
+  })
+
+  it('keeps links intact when URLs contain parentheses, spaces or pipes', () => {
+    const market: SectionResult = {
+      id: 'market', model: 'm', generatedAt: '', isMock: false,
+      sources: [{ id: 'S1', url: 'https://en.wikipedia.org/wiki/Sensor_(device)?q=a|b', title: 'Sensor [wiki]\nPage' }],
+      data: {
+        summary: '',
+        estimates: [{ publisher: 'P', scope: '', baseYear: null, baseValueUsdB: null, forecastYear: null, forecastValueUsdB: null, publishedCagrPct: null, sourceIds: ['S1'] }],
+      },
+    }
+    const md = buildReport(base({ results: { market }, insights: null, input: { ...input, sections: ['market'] } }))
+    const encoded = 'https://en.wikipedia.org/wiki/Sensor_%28device%29?q=a%7Cb'
+    expect(md).toContain(`[[1]](${encoded})`)
+    expect(md).toContain(`1. [Sensor wiki Page](${encoded})`)
+    expect(mdUrl('https://a.com/x y')).toBe('https://a.com/x%20y')
+  })
+
+  it('writes the creation date in local time, matching the file name', () => {
+    const createdAt = new Date(2026, 11, 21, 0, 30).toISOString()
+    expect(buildReport(base({ createdAt }))).toContain('작성일: 2026-12-21 ·')
   })
 
   it('marks failed and unselected sections', () => {

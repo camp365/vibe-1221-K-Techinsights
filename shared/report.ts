@@ -23,6 +23,15 @@ const CHAPTER_TITLES: Partial<Record<SectionId, string>> = {
 
 export const escapeCell = (s: string) => s.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
 
+// Characters that would end or break a markdown link destination (or a table cell).
+export const mdUrl = (url: string) =>
+  url.replace(/[()<>|\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)
+
+const mdLinkText = (s: string) => s.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim()
+
+const ymd = (d: Date, sep = '') =>
+  [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(sep)
+
 const tableRow = (cells: string[]) => `| ${cells.map(escapeCell).join(' | ')} |`
 
 function table(head: string[], rows: string[][]) {
@@ -65,8 +74,7 @@ export function reportFileName(topic: string, date = new Date()) {
     .trim()
     .replace(/\s+/g, '_')
     .replace(/[.\s]+$/, '')
-  const ymd = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
-  return `rnd-report_${name || 'untitled'}_${ymd}.md`
+  return `rnd-report_${name || 'untitled'}_${ymd(date)}.md`
 }
 
 export function buildReport({ input, results, insights, createdAt }: ReportInput): string {
@@ -79,7 +87,7 @@ export function buildReport({ input, results, insights, createdAt }: ReportInput
       const g = map?.get(sid)
       if (!g || seen.has(g.n)) continue
       seen.add(g.n)
-      out.push(`[[${g.n}]](${g.url.replace(/\|/g, '%7C')})`)
+      out.push(`[[${g.n}]](${mdUrl(g.url)})`)
     }
     const badge = EVIDENCE_LABELS[evidenceLevel(ids, results[id]?.sources ?? [])]
     return out.length ? `${badge} ${out.join(' ')}` : badge
@@ -95,7 +103,7 @@ export function buildReport({ input, results, insights, createdAt }: ReportInput
   out.push(
     `# ${input.topic} R&D 기술 리서치 보고서`,
     '',
-    `작성일: ${createdAt.slice(0, 10)} · 대상 지역: ${input.region} · 사용 모델: ${modelText} · 출처 수: ${sources.length}개`,
+    `작성일: ${ymd(new Date(createdAt), '-')} · 대상 지역: ${input.region} · 사용 모델: ${modelText} · 출처 수: ${sources.length}개`,
     '',
   )
 
@@ -246,7 +254,7 @@ export function buildReport({ input, results, insights, createdAt }: ReportInput
   out.push(...(checks.length ? checks : ['- 없음']), '')
 
   out.push('## 11. 출처', '')
-  out.push(...(sources.length ? sources.map((s) => `${s.n}. [${s.title.replace(/[[\]]/g, '')}](${s.url})`) : ['- 출처 없음']), '')
+  out.push(...(sources.length ? sources.map((s) => `${s.n}. [${mdLinkText(s.title) || s.url}](${mdUrl(s.url)})`) : ['- 출처 없음']), '')
 
   return out.join('\n')
 }

@@ -46,6 +46,7 @@
   }
   .data-table td {
     @apply border-b border-line px-3 py-2 align-top;
+    overflow-wrap: break-word;
   }
   .btn-primary {
     @apply btn border-accent bg-accent text-white hover:bg-[#095753];

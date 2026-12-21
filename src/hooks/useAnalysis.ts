@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  analysisInputSchema, parseInsightsResult, parseSectionResult,
-  type AnalysisInput, type InsightsResult, type SectionId, type SectionResult,
-} from '../../shared/schema.ts'
+import type { AnalysisInput, InsightsResult, SectionId, SectionResult } from '../../shared/schema.ts'
 import { analyzeSection, errorMessage, requestInsights } from '../lib/api.ts'
+import { loadAnalysis, saveAnalysis } from '../lib/persist.ts'
 
 export type SectionStatus = 'queued' | 'running' | 'done' | 'error'
 
@@ -29,52 +27,11 @@ export type Analysis = {
   stopped: boolean
 }
 
-const STORAGE_KEY = 'krnd.analysis.v1'
 const MAX_CONCURRENCY = 3
 const STOPPED_MESSAGE = '분석을 중지했습니다.'
-const INTERRUPTED_MESSAGE = '새로고침으로 조사가 중단되었습니다. 다시 시도해 주세요.'
-
-function loadSaved(): Analysis | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const saved = JSON.parse(raw) as Analysis
-    const input = analysisInputSchema.parse(saved.input)
-    let interrupted = false
-    const sections: Analysis['sections'] = {}
-    for (const id of input.sections) {
-      const s = saved.sections?.[id]
-      if (s?.status === 'done' && s.result) {
-        sections[id] = { ...s, result: parseSectionResult(s.result) }
-      } else if (s?.status === 'error') {
-        sections[id] = { status: 'error', error: s.error ?? INTERRUPTED_MESSAGE }
-      } else {
-        interrupted = true
-        sections[id] = { status: 'error', error: INTERRUPTED_MESSAGE }
-      }
-    }
-    const insights: InsightState = saved.insights?.status === 'done' && saved.insights.result
-      ? { status: 'done', result: parseInsightsResult(saved.insights.result) }
-      : saved.insights?.status === 'error'
-        ? { status: 'error', error: saved.insights.error }
-        : { status: 'idle' }
-    return { input, sections, insights, createdAt: saved.createdAt, stopped: Boolean(saved.stopped) || interrupted }
-  } catch {
-    return null
-  }
-}
-
-function save(a: Analysis | null) {
-  try {
-    if (a) localStorage.setItem(STORAGE_KEY, JSON.stringify(a))
-    else localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // localStorage unavailable or quota exceeded
-  }
-}
 
 export function useAnalysis() {
-  const [analysis, setAnalysis] = useState<Analysis | null>(loadSaved)
+  const [analysis, setAnalysis] = useState<Analysis | null>(loadAnalysis)
 
   const runId = useRef(0)
   const inputRef = useRef<AnalysisInput | null>(analysis?.input ?? null)
@@ -82,7 +39,7 @@ export function useAnalysis() {
   const controllers = useRef(new Map<SectionId, AbortController>())
   const insightCtl = useRef<AbortController | null>(null)
 
-  useEffect(() => save(analysis), [analysis])
+  useEffect(() => saveAnalysis(analysis), [analysis])
 
   const patchSection = (id: SectionId, patch: Partial<SectionState>) =>
     setAnalysis((a) => a && { ...a, sections: { ...a.sections, [id]: { ...a.sections[id], ...patch } as SectionState } })
