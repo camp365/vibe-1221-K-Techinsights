@@ -46,14 +46,4 @@ describe('API error messages', () => {
     vi.stubGlobal('fetch', reply(200, mockSection('market')))
     await expect(analyzeSection('market', input)).resolves.toMatchObject({ id: 'market', isMock: true })
   })
-
-  it('sends the access code URL-encoded in the x-access-code header', async () => {
-    const store = new Map([['krnd.accessCode', '연구소 2026']])
-    vi.stubGlobal('sessionStorage', { getItem: (k: string) => store.get(k) ?? null })
-    const fetchMock = reply(200, mockSection('market'))
-    vi.stubGlobal('fetch', fetchMock)
-    await analyzeSection('market', input)
-    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
-    expect((init.headers as Record<string, string>)['x-access-code']).toBe(encodeURIComponent('연구소 2026'))
-  })
 })

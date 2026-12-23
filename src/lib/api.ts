@@ -5,25 +5,6 @@ import {
   type SectionId, type SectionResult, type Source, type TranslationRequest,
 } from '../../shared/schema.ts'
 
-const ACCESS_CODE_KEY = 'krnd.accessCode'
-
-export function getAccessCode() {
-  try {
-    return sessionStorage.getItem(ACCESS_CODE_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function setAccessCode(code: string) {
-  try {
-    if (code) sessionStorage.setItem(ACCESS_CODE_KEY, code)
-    else sessionStorage.removeItem(ACCESS_CODE_KEY)
-  } catch {
-    // sessionStorage unavailable (private mode etc.)
-  }
-}
-
 const STATUS_MESSAGES: Record<number, string> = ERROR_MESSAGES
 
 export class ApiError extends Error {
@@ -39,7 +20,7 @@ async function postJson(path: string, body: unknown, signal?: AbortSignal): Prom
   try {
     res = await fetch(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-access-code': encodeURIComponent(getAccessCode()) },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
       signal,
     })

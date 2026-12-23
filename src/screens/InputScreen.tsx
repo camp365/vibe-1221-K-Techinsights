@@ -5,7 +5,6 @@ import {
 } from '../../shared/schema.ts'
 import type { Language } from '../../shared/language.ts'
 import type { Messages } from '../../shared/messages.ts'
-import { getAccessCode, setAccessCode } from '../lib/api.ts'
 import { isStartButtonHit, shouldRecoverImeSubmit } from '../lib/imeClickRecovery.ts'
 import { useLanguage } from '../lib/language.ts'
 import { HistoryList } from '../components/HistoryList.tsx'
@@ -66,7 +65,6 @@ export function InputScreen({
   const errors: Errors = Object.fromEntries(
     Object.entries(errorCodes).map(([key, code]) => [key, code ? validationMessage(key, code, t) : undefined]),
   )
-  const [code, setCode] = useState(getAccessCode)
   const formRef = useRef<HTMLFormElement>(null)
   const submittedRef = useRef(false)
   const uid = useId()
@@ -304,15 +302,6 @@ export function InputScreen({
         </p>
         {errorText('sections')}
       </fieldset>
-
-      <div className="card space-y-2">
-        <label htmlFor={fid('code')} className="block font-semibold">{t.input.accessCode}</label>
-        <input
-          id={fid('code')} type="password" autoComplete="off" className="field max-w-sm"
-          value={code} onChange={(e) => { setCode(e.target.value); setAccessCode(e.target.value) }}
-        />
-        <p className="text-sm text-muted">{t.input.accessCodeHelp}</p>
-      </div>
 
       <p className="rounded-md border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-ink">
         <strong className="text-warn">{t.input.caution}</strong> {t.input.cautionText}

@@ -1,13 +1,12 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
 import { SECTION_LABELS, insightsRequestSchema, sectionSchemas, type InsightsResult } from '../../../shared/schema.ts'
 import { keepKnownEvidence } from '../../../shared/verify.ts'
-import { checkAccess, parseBody, requireApiKey, serverConfig, toHttpError } from '../../lib/guard.ts'
+import { parseBody, requireApiKey, serverConfig, toHttpError } from '../../lib/guard.ts'
 import { buildInsightPrompt } from '../../lib/prompts.ts'
 import { runInsights } from '../../lib/research.ts'
 import { mockDelay, mockInsights } from '../../mocks/index.ts'
 
 export default defineHandler(async (event): Promise<InsightsResult> => {
-  checkAccess(event)
   const body = await parseBody(event, insightsRequestSchema)
 
   const sections = body.sections.map((s) => {

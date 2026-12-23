@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
 import { HTTPError, readBody, type H3Event } from 'nitro/h3'
 import {
   APIConnectionTimeoutError, APIError, APIUserAbortError, AuthenticationError,
@@ -21,25 +20,6 @@ export const isDeployed = () => process.env.VERCEL === '1' || process.env.NODE_E
 
 const httpError = (status: keyof typeof ERROR_MESSAGES, detail?: string) =>
   new HTTPError({ status, message: ERROR_MESSAGES[status], data: detail && !isDeployed() ? { detail } : undefined })
-
-const digest = (s: string) => createHash('sha256').update(s, 'utf8').digest()
-
-export function verifyAccessCode(header: string | null | undefined) {
-  const expected = process.env.APP_ACCESS_CODE ?? ''
-  if (!expected) {
-    if (isDeployed()) throw httpError(503, 'APP_ACCESS_CODE is not set')
-    return
-  }
-  let given = header ?? ''
-  try {
-    given = decodeURIComponent(given)
-  } catch {
-    // keep raw header value
-  }
-  if (!timingSafeEqual(digest(given), digest(expected))) throw httpError(401)
-}
-
-export const checkAccess = (event: H3Event) => verifyAccessCode(event.req.headers.get('x-access-code'))
 
 export function requireApiKey() {
   if (!process.env.OPENAI_API_KEY) throw httpError(503, 'OPENAI_API_KEY is not set')

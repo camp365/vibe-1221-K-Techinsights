@@ -1,45 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APIConnectionTimeoutError, AuthenticationError, InternalServerError, RateLimitError } from 'openai'
 import { LengthFinishReasonError } from 'openai/core/error'
-import { redact, toHttpError, verifyAccessCode } from './guard.ts'
+import { redact, toHttpError } from './guard.ts'
 import { EmptyResultError } from './research.ts'
 import { buildTopic } from './prompts.ts'
-
-const statusOf = (fn: () => unknown) => {
-  try {
-    fn()
-    return 'ok'
-  } catch (e) {
-    return (e as { status: number }).status
-  }
-}
-
-describe('verifyAccessCode', () => {
-  const env = { ...process.env }
-  afterEach(() => {
-    process.env = { ...env }
-  })
-
-  it('skips the check locally when APP_ACCESS_CODE is empty', () => {
-    process.env.APP_ACCESS_CODE = ''
-    process.env.NODE_ENV = 'development'
-    delete process.env.VERCEL
-    expect(statusOf(() => verifyAccessCode(null))).toBe('ok')
-  })
-
-  it('rejects every request with 503 when deployed without APP_ACCESS_CODE', () => {
-    process.env.APP_ACCESS_CODE = ''
-    process.env.VERCEL = '1'
-    expect(statusOf(() => verifyAccessCode('anything'))).toBe(503)
-  })
-
-  it('returns 401 for a wrong or missing code and accepts the right one', () => {
-    process.env.APP_ACCESS_CODE = '연구소-2026'
-    expect(statusOf(() => verifyAccessCode(null))).toBe(401)
-    expect(statusOf(() => verifyAccessCode('wrong'))).toBe(401)
-    expect(statusOf(() => verifyAccessCode(encodeURIComponent('연구소-2026')))).toBe('ok')
-  })
-})
 
 describe('toHttpError', () => {
   beforeEach(() => {

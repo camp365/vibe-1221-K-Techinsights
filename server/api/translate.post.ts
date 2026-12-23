@@ -1,10 +1,9 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
 import { insightsSchema, sectionSchemas, translationRequestSchema } from '../../shared/schema.ts'
-import { checkAccess, parseBody, requireApiKey, toHttpError } from '../lib/guard.ts'
+import { parseBody, requireApiKey, toHttpError } from '../lib/guard.ts'
 import { translateContent } from '../lib/translate.ts'
 
 export default defineHandler(async (event) => {
-  checkAccess(event)
   const body = await parseBody(event, translationRequestSchema)
 
   const schema = body.kind === 'insights' ? insightsSchema : sectionSchemas[body.kind]

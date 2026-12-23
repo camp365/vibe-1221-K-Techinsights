@@ -12,7 +12,7 @@
 
 ### 조사와 보고서
 
-- 입력 화면에서 기술·제품명(필수, 2~100자), 기술 설명, 관심 적용 분야, 알고 있는 경쟁사, 대상 지역, 조사 항목, 접속 코드를 입력합니다.
+- 입력 화면에서 기술·제품명(필수, 2~100자), 기술 설명, 관심 적용 분야, 알고 있는 경쟁사, 대상 지역, 조사 항목을 입력합니다.
 - 대상 지역은 글로벌, 한국, 북미, 유럽, 아시아 중에서 고릅니다.
 - 조사 항목은 최대 3개씩 동시에 요청합니다. 분석 중에는 중지할 수 있고, 실패한 항목만 다시 시도할 수 있습니다.
 - 분석 결과에서 `인사이트 보기 →`로 종합 인사이트를 확인합니다.
@@ -66,7 +66,6 @@ npm run dev             # http://localhost:3000 (화면과 API가 함께 뜹니�
 |---|---|---|
 | `OPENAI_API_KEY` | OpenAI API 키. 서버에서만 쓰며 브라우저로 보내지 않습니다. | `sk-...` |
 | `OPENAI_MODEL` | 사용할 모델 | `gpt-6-luna` (기본값) |
-| `APP_ACCESS_CODE` | 접속 코드. 화면에서 같은 값을 입력해야 API를 쓸 수 있습니다. 배포 환경에서 비어 있으면 모든 요청을 거부합니다. 로컬에서 비어 있으면 검사를 생략합니다. | 추측하기 어려운 긴 문자열 |
 | `MOCK_MODE` | `true`이면 OpenAI 대신 샘플 데이터를 반환합니다. | `true` / `false` |
 
 - 어떤 변수에도 `VITE_` 접두사를 붙이지 마세요. 붙이면 브라우저 코드에 값이 들어갑니다.
@@ -100,26 +99,24 @@ npm run ksic:import -- ./ksic11.csv --code=분류코드 --name=분류명   # 열
 4. Vercel 프로젝트의 Settings → Environment Variables에 아래 값을 넣고 배포합니다.
    - `OPENAI_API_KEY`
    - `OPENAI_MODEL` = `gpt-6-luna`
-   - `APP_ACCESS_CODE` = 접속 코드
    - `MOCK_MODE` = `false`
 
    환경변수를 바꾸면 **다시 배포해야** 반영됩니다 (Deployments → 최신 배포 → Redeploy).
 5. 확인
    - `https://<배포 주소>/api/health`가 `{"ok":true,"hasApiKey":true,...}`를 반환합니다. 키 값은 반환하지 않습니다.
    - 브라우저 개발자 도구(Network, Sources)에서 API 키가 보이지 않습니다.
-   - 접속 코드를 입력하고 1건을 분석한 뒤 보고서를 내려받습니다.
+   - 1건을 분석한 뒤 보고서를 내려받습니다.
 
 참고
 
 - Node.js 버전은 `package.json`의 `engines`에 따라 22.x로 배포됩니다.
 - 조사 항목은 하나씩 별도 요청으로 처리하고 화면에서 최대 3개씩 동시에 보냅니다. Vercel 함수 실행 한도(300초) 안에서 끝나도록 나눈 것입니다.
-- 공개 URL에서 다른 사람이 API 요금을 쓰지 않도록 `APP_ACCESS_CODE`는 반드시 설정하세요.
 
 ## 폴더 구조
 
 ```
 server/api/        health, analyze/section, analyze/insights, translate API
-server/lib/        GPT 호출(research), 프롬프트(prompts), 번역(translate), KSIC·IPC 검증(codes), 접속 코드·오류 변환(guard)
+server/lib/        GPT 호출(research), 프롬프트(prompts), 번역(translate), KSIC·IPC 검증(codes), 오류 변환(guard)
 server/mocks/      샘플 데이터
 shared/            zod 스키마, 언어 문구, 표시 형식, 검증 함수, 보고서 생성 (서버·화면 공용)
 src/               화면 (입력 → 분석 결과 → 인사이트 → 리포트), 테마, 언어, 기록, 하단 정보
