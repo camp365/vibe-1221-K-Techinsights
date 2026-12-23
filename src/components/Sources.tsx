@@ -1,6 +1,7 @@
 import { safeUrl } from '../../shared/format.ts'
 import type { Source } from '../../shared/schema.ts'
-import { EVIDENCE_LABELS, evidenceLevel, type EvidenceLevel } from '../../shared/verify.ts'
+import { evidenceLevel, type EvidenceLevel } from '../../shared/verify.ts'
+import { useMessages } from '../lib/language.ts'
 
 const BADGE_TONE: Record<EvidenceLevel, string> = {
   multi: 'border-accent/60 text-accent',
@@ -9,15 +10,17 @@ const BADGE_TONE: Record<EvidenceLevel, string> = {
 }
 
 export function EvidenceBadge({ ids, sources }: { ids: string[]; sources: Source[] }) {
+  const t = useMessages()
   const level = evidenceLevel(ids, sources)
   return (
-    <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${BADGE_TONE[level]}`}>
-      {EVIDENCE_LABELS[level]}
+    <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-medium whitespace-normal ${BADGE_TONE[level]}`}>
+      {t.format.evidence[level]}
     </span>
   )
 }
 
 export function SourceRefs({ ids, sources }: { ids: string[]; sources: Source[] }) {
+  const t = useMessages()
   const linked = [...new Set(ids)]
     .map((id) => sources.find((s) => s.id === id))
     .filter((s): s is Source => Boolean(s && safeUrl(s.url)))
@@ -32,7 +35,7 @@ export function SourceRefs({ ids, sources }: { ids: string[]; sources: Source[] 
           target="_blank"
           rel="noopener noreferrer"
           title={s.title}
-          aria-label={`출처 ${s.id}: ${s.title} (새 창)`}
+          aria-label={t.views.sourceLabel(s.id, s.title)}
           className="rounded border border-accent/40 px-1 text-xs font-medium text-accent tabular-nums hover:bg-accent-soft"
         >
           {s.id}
@@ -43,10 +46,11 @@ export function SourceRefs({ ids, sources }: { ids: string[]; sources: Source[] 
 }
 
 export function SourceList({ sources }: { sources: Source[] }) {
+  const t = useMessages()
   if (sources.length === 0) return null
   return (
-    <section aria-label="이 항목의 출처" className="mt-6 border-t border-line pt-4">
-      <h4 className="mb-2 text-sm font-semibold">출처</h4>
+    <section aria-label={t.views.sectionSources} className="mt-6 border-t border-line pt-4">
+      <h4 className="mb-2 text-sm font-semibold">{t.report.sources}</h4>
       <ol className="space-y-1 text-sm">
         {sources.map((s) => {
           const url = safeUrl(s.url)
@@ -58,7 +62,7 @@ export function SourceList({ sources }: { sources: Source[] }) {
                   {s.title || url}
                 </a>
               ) : (
-                <span className="text-muted">{s.title} (허용되지 않는 링크)</span>
+                <span className="text-muted">{s.title} {t.views.blockedLink}</span>
               )}
             </li>
           )

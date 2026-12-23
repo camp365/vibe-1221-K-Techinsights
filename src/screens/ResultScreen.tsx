@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { SECTION_LABELS, type SectionId } from '../../shared/schema.ts'
+import type { SectionId } from '../../shared/schema.ts'
+import { LoadingIcon } from '../components/LoadingIcon.tsx'
 import { SectionView } from '../components/sections/SectionView.tsx'
 import { StatusTag } from '../components/StatusTag.tsx'
 import type { Analysis, SectionState } from '../hooks/useAnalysis.ts'
 import { fmtElapsed, useNow } from '../hooks/useNow.ts'
+import { localizeError } from '../lib/errors.ts'
+import { useLanguage } from '../lib/language.ts'
 
 type Props = {
   analysis: Analysis
@@ -13,12 +16,48 @@ type Props = {
   onStop: () => void
   onClear: () => void
   onOpenInsights: () => void
+  translation?: TranslationState
 }
 
-const elapsed = (s: SectionState | undefined, now: number) =>
-  s?.startedAt ? fmtElapsed((s.status === 'running' ? now : s.finishedAt ?? now) - s.startedAt) : null
+export type TranslationState = {
+  status: 'idle' | 'running' | 'error'
+  error?: string
+  onRetry: () => void
+  byKind?: Partial<Record<SectionId | 'insights', { status: 'idle' | 'running' | 'error'; error?: string }>>
+}
 
-export function ResultScreen({ analysis, active, onSelect, onRetry, onStop, onClear, onOpenInsights }: Props) {
+// Status of one translated item, so an item can be shown as soon as its own translation is ready.
+export function itemTranslation(translation: TranslationState | undefined, kind: SectionId | 'insights'): TranslationState | undefined {
+  if (!translation) return undefined
+  const item = translation.byKind?.[kind]
+  if (!item) return { status: 'idle', onRetry: translation.onRetry }
+  return { status: item.status, error: item.error, onRetry: translation.onRetry }
+}
+
+export function TranslationNotice({ translation }: { translation?: TranslationState }) {
+  const { t } = useLanguage()
+  if (!translation || translation.status === 'idle') return null
+  if (translation.status === 'running') {
+    return (
+      <p className="flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-3 text-sm text-muted" aria-live="polite">
+        <LoadingIcon />
+        <span>{t.translation.running}</span>
+      </p>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-md border border-warn/40 bg-warn-soft px-4 py-3 text-sm" role="alert">
+      <span className="font-medium text-warn">{t.translation.failed(localizeError(translation.error, t))}</span>
+      <button type="button" className="btn-secondary min-h-9" onClick={translation.onRetry}>{t.translation.retry}</button>
+    </div>
+  )
+}
+
+const elapsed = (s: SectionState | undefined, now: number, t: Parameters<typeof fmtElapsed>[1]) =>
+  s?.startedAt ? fmtElapsed((s.status === 'running' ? now : s.finishedAt ?? now) - s.startedAt, t) : null
+
+export function ResultScreen({ analysis, active, onSelect, onRetry, onStop, onClear, onOpenInsights, translation }: Props) {
+  const { t } = useLanguage()
   const ids = analysis.input.sections
   const states = ids.map((id) => analysis.sections[id])
   const busy = states.some((s) => s?.status === 'running' || s?.status === 'queued')
@@ -26,10 +65,12 @@ export function ResultScreen({ analysis, active, onSelect, onRetry, onStop, onCl
   const doneCount = states.filter((s) => s?.status === 'done').length
   const errorCount = states.filter((s) => s?.status === 'error').length
   const current = analysis.sections[active]
+  const currentTranslation = itemTranslation(translation, active)
   const insight = analysis.insights
   const navRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
+    if (navRef.current?.closest('[data-language-pane-hidden]')) return
     navRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [active])
 
@@ -39,53 +80,55 @@ export function ResultScreen({ analysis, active, onSelect, onRetry, onStop, onCl
         <div className="min-w-0">
           <h1 className="text-2xl font-bold break-words">{analysis.input.topic}</h1>
           <p className="text-sm text-muted tabular-nums" aria-live="polite">
-            대상 지역 {analysis.input.region} · 완료 {doneCount} / {ids.length}
-            {errorCount > 0 && ` · 실패 ${errorCount}`}
-            {busy && ' · 조사 진행 중'}
+            {t.result.region(t.regions[analysis.input.region])} · {t.result.completed(doneCount, ids.length)}
+            {errorCount > 0 && ` · ${t.result.failed(errorCount)}`}
+            {busy && ` · ${t.result.inProgress}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {busy && <button type="button" className="btn-warn" onClick={onStop}>분석 중지</button>}
+          {busy && <button type="button" className="btn-warn" onClick={onStop}>{t.result.stop}</button>}
           <button
             type="button" className="btn-secondary"
-            onClick={() => { if (window.confirm('저장된 분석 결과를 지울까요?')) onClear() }}
+            onClick={() => { if (window.confirm(t.result.clearConfirm)) onClear() }}
           >
-            결과 지우기
+            {t.result.clear}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-white px-4 py-3 text-sm" aria-live="polite">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface px-4 py-3 text-sm" aria-live="polite">
         {insight.status === 'done' && (
           <>
-            <span>종합 인사이트가 준비되었습니다.</span>
-            <button type="button" className="btn-primary min-h-9" onClick={onOpenInsights}>인사이트 보기 →</button>
+            <span>{t.result.insightReady}</span>
+            <button type="button" className="btn-primary min-h-9" onClick={onOpenInsights}>{t.result.viewInsight}</button>
           </>
         )}
-        {insight.status === 'running' && <span>모든 항목 조사가 끝나 종합 인사이트를 만드는 중입니다…</span>}
+        {insight.status === 'running' && <span>{t.result.insightRunning}</span>}
         {insight.status === 'error' && (
           <>
-            <span className="text-warn">인사이트 생성 실패: {insight.error}</span>
-            <button type="button" className="btn-secondary min-h-9" onClick={onOpenInsights}>인사이트 화면에서 다시 시도</button>
+            <span className="text-warn">{t.result.insightFailed(localizeError(insight.error, t))}</span>
+            <button type="button" className="btn-secondary min-h-9" onClick={onOpenInsights}>{t.result.retryOnInsight}</button>
           </>
         )}
         {insight.status === 'idle' && (
           <>
             <span className="text-muted">
-              {busy ? '선택한 항목의 조사가 모두 끝나면 종합 인사이트를 자동으로 만듭니다.'
-                : doneCount === 0 ? '성공한 항목이 없어 인사이트를 만들 수 없습니다.'
-                  : analysis.stopped ? '분석을 중지했습니다. 실패한 항목을 모두 다시 시도하면 인사이트를 자동으로 만들고, 지금 결과로 직접 만들 수도 있습니다.'
-                    : '인사이트를 준비하고 있습니다.'}
+              {busy ? t.result.insightAuto
+                : doneCount === 0 ? t.result.insightNoSuccess
+                  : analysis.stopped ? t.result.insightStopped
+                    : t.result.insightPreparing}
             </span>
             {!busy && doneCount > 0 && analysis.stopped && (
-              <button type="button" className="btn-secondary min-h-9" onClick={onOpenInsights}>인사이트 화면으로</button>
+              <button type="button" className="btn-secondary min-h-9" onClick={onOpenInsights}>{t.result.goInsight}</button>
             )}
           </>
         )}
       </div>
 
+      <TranslationNotice translation={currentTranslation} />
+
       <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label="조사 항목 목록" className="min-w-0">
+        <nav aria-label={t.result.sectionList} className="min-w-0">
           <ul ref={navRef} className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
             {ids.map((id) => {
               const s = analysis.sections[id]
@@ -98,13 +141,13 @@ export function ResultScreen({ analysis, active, onSelect, onRetry, onStop, onCl
                     aria-current={selected ? 'true' : undefined}
                     className={[
                       'flex w-full min-w-40 flex-col gap-1 rounded-md border px-3 py-2 text-left lg:min-w-0',
-                      selected ? 'border-accent bg-accent-soft' : 'border-line bg-white hover:border-accent',
+                      selected ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-accent',
                     ].join(' ')}
                   >
-                    <span className="text-sm font-medium">{SECTION_LABELS[id]}</span>
+                    <span className="text-sm font-medium">{t.sections[id]}</span>
                     <span className="flex items-center gap-2">
                       {s && <StatusTag status={s.status} />}
-                      <span className="text-xs text-muted tabular-nums">{elapsed(s, now)}</span>
+                      <span className="text-xs text-muted tabular-nums">{elapsed(s, now, t)}</span>
                     </span>
                   </button>
                 </li>
@@ -113,22 +156,27 @@ export function ResultScreen({ analysis, active, onSelect, onRetry, onStop, onCl
           </ul>
         </nav>
 
-        <section aria-labelledby="section-title" className="card min-w-0" aria-busy={current?.status === 'running'}>
+        <section aria-labelledby="section-title" className="card min-w-0" aria-busy={current?.status === 'running' || currentTranslation?.status === 'running'}>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <h2 id="section-title" className="text-xl font-bold">{SECTION_LABELS[active]}</h2>
+            <h2 id="section-title" className="text-xl font-bold">{t.sections[active]}</h2>
             {current && <StatusTag status={current.status} />}
-            {current?.result?.isMock && <span className="text-xs font-medium text-warn">샘플 데이터</span>}
+            {current?.result?.isMock && <span className="text-xs font-medium text-warn">{t.result.sample}</span>}
           </div>
 
-          {current?.status === 'done' && current.result && <SectionView result={current.result} />}
-          {current?.status === 'running' && (
-            <p className="text-muted tabular-nums">웹에서 자료를 조사하고 있습니다… (경과 {elapsed(current, now)})</p>
+          {current?.status === 'done' && current.result && currentTranslation?.status !== 'running' && currentTranslation?.status !== 'error' && (
+            <SectionView result={current.result} />
           )}
-          {current?.status === 'queued' && <p className="text-muted">차례를 기다리고 있습니다. 최대 3개 항목을 동시에 조사합니다.</p>}
+          {current?.status === 'done' && current.result && currentTranslation?.status === 'running' && (
+            <p className="text-muted">{t.translation.running}</p>
+          )}
+          {current?.status === 'running' && (
+            <p className="text-muted tabular-nums">{t.result.researching(elapsed(current, now, t) ?? '')}</p>
+          )}
+          {current?.status === 'queued' && <p className="text-muted">{t.result.queued}</p>}
           {current?.status === 'error' && (
             <div className="space-y-3">
-              <p className="font-medium text-warn">실패: {current.error}</p>
-              <button type="button" className="btn-primary" onClick={() => onRetry(active)}>이 항목 다시 시도</button>
+              <p className="font-medium text-warn">{t.result.failure(localizeError(current.error, t))}</p>
+              <button type="button" className="btn-primary" onClick={() => onRetry(active)}>{t.result.retrySection}</button>
             </div>
           )}
         </section>

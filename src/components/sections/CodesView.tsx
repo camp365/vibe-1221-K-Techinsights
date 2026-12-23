@@ -1,9 +1,11 @@
-import { CODE_STATUS_LABELS, IPC_LOOKUP_URL, KSIC_LOOKUP_URL, codeStatus } from '../../../shared/format.ts'
+import { IPC_LOOKUP_URL, KSIC_LOOKUP_URL, codeStatus } from '../../../shared/format.ts'
 import type { CodeCheckStatus, SectionResult } from '../../../shared/schema.ts'
+import { useMessages } from '../../lib/language.ts'
 import { SourceRefs } from '../Sources.tsx'
 import { TableWrap } from '../TableWrap.tsx'
 
 function StatusTag({ status }: { status: CodeCheckStatus }) {
+  const t = useMessages()
   const ok = status === 'verified'
   const bad = status === 'notFound' || status === 'formatError'
   return (
@@ -13,12 +15,13 @@ function StatusTag({ status }: { status: CodeCheckStatus }) {
         ok ? 'border-accent text-accent' : bad ? 'border-warn text-warn' : 'border-line text-muted',
       ].join(' ')}
     >
-      {CODE_STATUS_LABELS[status]}
+      {t.format.codeStatus[status]}
     </span>
   )
 }
 
 export function CodesView({ result }: { result: SectionResult<'ksic' | 'ipc'> }) {
+  const t = useMessages()
   const isKsic = result.id === 'ksic'
   const rows = result.id === 'ksic'
     ? result.data.codes.map((c) => {
@@ -31,9 +34,12 @@ export function CodesView({ result }: { result: SectionResult<'ksic' | 'ipc'> })
 
   return (
     <div className="space-y-3">
-      <TableWrap caption={isKsic ? '한국표준산업분류 코드 후보' : 'IPC 코드 후보'}>
+      <TableWrap caption={isKsic ? t.views.ksicTable : t.views.ipcTable}>
         <thead>
-          <tr><th>코드</th><th>{isKsic ? '항목명' : '내용'}</th><th>선정 이유</th><th>검증 상태</th><th>출처</th></tr>
+          <tr>
+            <th>{t.report.code}</th><th>{isKsic ? t.report.codeName : t.report.codeContent}</th>
+            <th>{t.report.reason}</th><th>{t.report.verification}</th><th>{t.report.sources}</th>
+          </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
@@ -48,9 +54,9 @@ export function CodesView({ result }: { result: SectionResult<'ksic' | 'ipc'> })
         </tbody>
       </TableWrap>
       <p className="text-sm text-muted">
-        코드는 공식 자료에서 직접 확인해 주세요:{' '}
+        {t.views.checkCodes}{' '}
         <a href={isKsic ? KSIC_LOOKUP_URL : IPC_LOOKUP_URL} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">
-          {isKsic ? '통계분류포털 (새 창)' : 'WIPO IPC Publication (새 창)'}
+          {isKsic ? t.views.portalLink : t.views.ipcLink}
         </a>
       </p>
     </div>

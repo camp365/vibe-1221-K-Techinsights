@@ -1,9 +1,45 @@
-# K-R&D TechInsight
+# Techlnsight
 
 기술명이나 제품명을 입력하면 GPT가 웹을 검색해 8개 항목(시장 규모, 경쟁사, 가격·스펙, KSIC, IPC, R&D 트렌드, 공급망 리스크, 적용 분야)을 조사하고, 종합 인사이트와 출처가 달린 `.md` 보고서를 만듭니다.
 
+화면 제목과 브라우저 탭 제목은 `Techlnsight`입니다.
+
 - 모든 수치 옆에 출처 번호가 붙고, 근거가 없는 값은 "근거 없음 · 확인 필요"로 표시합니다.
+- 공개된 정보가 없으면 해당 값을 확인할 수 없다고 표시합니다.
 - 출처 번호 정리, 근거 배지, CAGR 검산, KSIC·IPC 검증은 GPT가 아니라 코드가 처리합니다.
+
+## 주요 기능
+
+### 조사와 보고서
+
+- 입력 화면에서 기술·제품명(필수, 2~100자), 기술 설명, 관심 적용 분야, 알고 있는 경쟁사, 대상 지역, 조사 항목, 접속 코드를 입력합니다.
+- 대상 지역은 글로벌, 한국, 북미, 유럽, 아시아 중에서 고릅니다.
+- 조사 항목은 최대 3개씩 동시에 요청합니다. 분석 중에는 중지할 수 있고, 실패한 항목만 다시 시도할 수 있습니다.
+- 분석 결과에서 `인사이트 보기 →`로 종합 인사이트를 확인합니다.
+- 인사이트 화면의 `인사이트 복사`는 인사이트 내용만 복사합니다.
+- 인사이트 화면의 `리포트 보기 →`로 보고서 화면으로 이동합니다.
+- 리포트 화면에서 `리포트 복사`와 `리포트 다운로드(.md)`를 사용할 수 있습니다.
+
+### 언어, 테마, 기록
+
+- 헤더에서 한국어, 영어, 일본어를 선택합니다. 언어 선택 문구는 항상 `Korean`, `English`, `Japanese`로 표시되고, 옆에 지구 아이콘이 있습니다. 선택한 언어는 `krnd.language`에 저장됩니다.
+- 앱 문구와 조사 결과가 선택한 언어로 표시됩니다. 이미 받은 조사 결과는 번역 API로 바꾸고, 지금 보고 있는 항목을 먼저 번역합니다. 번역이 끝난 항목부터 화면에 보여 줍니다.
+- 언어를 바꾸는 동안 헤더에 로딩 아이콘이 움직입니다. 번역 결과는 `krnd.translations.v1`에 최대 120개까지 저장됩니다.
+- 라이트 테마와 다크 테마를 선택할 수 있습니다. 테마 선택 문구는 항상 `Light`, `Dark`로 표시되고, 값은 `krnd.theme`에 저장됩니다.
+- 분석 기록은 브라우저에 최근 20건까지 저장됩니다(`krnd.history.v1`). 입력 화면에서 기록을 다시 열거나 삭제할 수 있습니다.
+
+### 표, 입력, 하단 정보
+
+- 표는 본문 길이와 줄바꿈 정도를 보고 열 너비를 나눠, 빈 여백을 줄입니다.
+- Windows Chromium 계열 브라우저에서 한글 조합 중 `분석 시작`을 처음 눌렀을 때 클릭이 빠지는 경우를 복구합니다. 제출할 때는 입력창의 현재 값을 읽습니다.
+- 화면 하단에는 기술 스택과 개발자 정보를 가운데 정렬로 보여 줍니다. 기술 스택은 React, TypeScript, Vite, Tailwind CSS, Nitro, OpenAI, Zod, Recharts, react-markdown입니다. 개발자는 전종현, `jeon902@gmail.com`입니다. 화면이 넓으면 각 내용을 한 줄로 두고, 폭이 부족할 때만 줄을 바꿉니다.
+
+## 사용 흐름
+
+1. 입력 화면에서 조사 조건을 넣고 `분석 시작`을 누릅니다.
+2. 분석 결과 화면에서 항목별 조사 내용과 출처를 확인합니다.
+3. 조사가 끝나면 인사이트가 생성됩니다. 필요하면 인사이트 화면에서 다시 만들 수 있습니다.
+4. 리포트 화면에서 보고서를 확인하고 `.md` 파일로 내려받습니다.
 
 ## 실행 방법
 
@@ -52,12 +88,14 @@ npm run ksic:import -- ./ksic11.csv --code=분류코드 --name=분류명   # 열
 
 ## 배포 (GitHub → Vercel)
 
+소스 코드 저장소: https://github.com/camp365/vibe-1221-K-Techinsights
+
 1. `.env`가 커밋되지 않았는지 확인합니다.
    ```bash
    git status          # .env가 목록에 없어야 합니다
    git log --all --oneline -- .env   # 아무것도 나오지 않아야 합니다
    ```
-2. GitHub에 비공개(private) 저장소를 만들고 push합니다.
+2. GitHub 저장소 `camp365/vibe-1221-K-Techinsights`에 코드를 올립니다.
 3. [Vercel](https://vercel.com/new)에서 저장소를 Import합니다. 빌드 설정(Framework, Build Command, Output)은 자동 감지값을 그대로 둡니다.
 4. Vercel 프로젝트의 Settings → Environment Variables에 아래 값을 넣고 배포합니다.
    - `OPENAI_API_KEY`
@@ -80,11 +118,11 @@ npm run ksic:import -- ./ksic11.csv --code=분류코드 --name=분류명   # 열
 ## 폴더 구조
 
 ```
-server/api/        health, analyze/section, analyze/insights API
-server/lib/        GPT 호출(research), 프롬프트(prompts), KSIC·IPC 검증(codes), 접속 코드·오류 변환(guard)
+server/api/        health, analyze/section, analyze/insights, translate API
+server/lib/        GPT 호출(research), 프롬프트(prompts), 번역(translate), KSIC·IPC 검증(codes), 접속 코드·오류 변환(guard)
 server/mocks/      샘플 데이터
-shared/            zod 스키마, 표시 형식, 검증 함수, 보고서 생성 (서버·화면 공용)
-src/               화면 (입력 → 분석 결과 → 인사이트 → 리포트)
+shared/            zod 스키마, 언어 문구, 표시 형식, 검증 함수, 보고서 생성 (서버·화면 공용)
+src/               화면 (입력 → 분석 결과 → 인사이트 → 리포트), 테마, 언어, 기록, 하단 정보
 scripts/           KSIC CSV 가져오기
 data/ksic11.json   KSIC 코드표
 ```

@@ -4,7 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>K-R&amp;D TechInsight</title>
+    <title>Techlnsight</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('krnd.theme') === 'dark' ? 'dark' : 'light'
+        const language = localStorage.getItem('krnd.language')
+        if (language === 'en' || language === 'ja' || language === 'ko') document.documentElement.lang = language
+      } catch {
+        document.documentElement.dataset.theme = 'light'
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

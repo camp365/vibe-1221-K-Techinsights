@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { mockInsights, mockSection } from '../server/mocks/index.ts'
 import { MOCK_NOTICE } from './format.ts'
-import { buildReport, escapeCell, mdUrl, reportFileName, type ReportInput } from './report.ts'
+import { buildInsightMarkdown, buildReport, escapeCell, mdUrl, reportFileName, type ReportInput } from './report.ts'
 import { SECTION_IDS, type AnalysisInput, type SectionId, type SectionResult } from './schema.ts'
 
 const input: AnalysisInput = {
-  topic: '산업용 AIoT 진동 센서', description: '', applicationField: '', competitors: '', region: '글로벌', sections: [...SECTION_IDS],
+  topic: '산업용 AIoT 진동 센서', description: '', applicationField: '', competitors: '', region: '글로벌', language: 'ko', sections: [...SECTION_IDS],
 }
 
 const allResults = () =>
@@ -105,6 +105,32 @@ describe('buildReport', () => {
     expect(md).toContain('| 계산 불가 | 근거 없음 · 확인 필요 |')
     expect(md).toContain('- 글로벌 시장 규모 · Gap Inc: CAGR 발표값과 계산값 차이 (발표 7.1%, 계산 6.1%)')
     expect(md).toContain('- 글로벌 시장 규모 · No Source: 근거 없음 · 확인 필요')
+  })
+})
+
+describe('buildInsightMarkdown', () => {
+  const insights = mockInsights().data
+
+  it('contains only the insight screen content', () => {
+    const md = buildInsightMarkdown({ topic: input.topic, insights, failed: [], isMock: false })
+    expect(md).toContain(`# ${input.topic} 종합 인사이트`)
+    expect(md).toContain(`**${insights.headline}**`)
+    expect(md).toContain(insights.summary)
+    const headings = [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1])
+    expect(headings).toEqual(['핵심 결론', '기회', '위험', 'R&D 추천 과제', '데이터 공백'])
+    for (const o of [...insights.opportunities, ...insights.risks]) expect(md).toContain(o.title)
+    for (const r of insights.recommendations) {
+      expect(md).toContain(r.title)
+      expect(md).toContain(`다음 행동: ${r.nextStep}`)
+    }
+    expect(md).not.toContain('## 11. 출처')
+    expect(md).not.toContain('R&D 기술 리서치 보고서')
+  })
+
+  it('lists failed sections as data gaps and shows the sample notice', () => {
+    const md = buildInsightMarkdown({ topic: input.topic, insights: { ...insights, dataGaps: [] }, failed: ['ipc'], isMock: true })
+    expect(md.split('\n')[0]).toBe(`**${MOCK_NOTICE}**`)
+    expect(md).toContain('- 조사 실패: 특허 국제분류')
   })
 })
 

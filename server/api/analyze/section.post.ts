@@ -15,13 +15,15 @@ export default defineHandler(async (event): Promise<SectionResult> => {
 
   if (serverConfig().mock) {
     await mockDelay()
-    return finalize(mockSection(sectionId))
+    return { ...finalize(mockSection(sectionId)), language: 'ko' } as SectionResult
   }
 
   requireApiKey()
   try {
     const { data, sources, model } = await runSection(sectionId, buildSectionPrompts(sectionId, input))
-    return finalize({ id: sectionId, data, sources, model, generatedAt: new Date().toISOString(), isMock: false } as SectionResult)
+    return finalize({
+      id: sectionId, data, sources, model, generatedAt: new Date().toISOString(), isMock: false, language: input.language ?? 'ko',
+    } as SectionResult)
   } catch (e) {
     throw toHttpError(e, `section:${sectionId}`)
   }

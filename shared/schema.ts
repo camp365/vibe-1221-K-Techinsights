@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LANGUAGES, type Language } from './language.ts'
 
 export const SECTION_IDS = ['market', 'competitors', 'products', 'ksic', 'ipc', 'trends', 'supplyChain', 'applications'] as const
 export type SectionId = (typeof SECTION_IDS)[number]
@@ -97,6 +98,7 @@ export const analysisInputSchema = z.object({
   competitors: z.string().trim().max(300, '300자 이내로 입력해 주세요.'),
   region: z.enum(REGIONS, '대상 지역을 목록에서 골라 주세요.'),
   sections: z.array(z.enum(SECTION_IDS)).min(1, '조사 항목을 1개 이상 선택해 주세요.'),
+  language: z.enum(LANGUAGES).optional(),
 })
 export type AnalysisInput = z.infer<typeof analysisInputSchema>
 
@@ -107,6 +109,7 @@ export const INPUT_FIELD_LABELS: Record<keyof AnalysisInput, string> = {
   competitors: '알고 있는 경쟁사',
   region: '대상 지역',
   sections: '조사 항목',
+  language: '언어',
 }
 
 export type SectionDataMap = { [K in SectionId]: z.infer<(typeof sectionSchemas)[K]> }
@@ -132,6 +135,7 @@ export type SectionResult<K extends SectionId = SectionId> = {
     model: string
     generatedAt: string
     isMock: boolean
+    language?: Language
   }
 }[K]
 
@@ -140,6 +144,7 @@ export type InsightsResult = {
   model: string
   generatedAt: string
   isMock: boolean
+  language?: Language
 }
 
 export const sectionRequestSchema = z.object({
@@ -150,6 +155,7 @@ export type SectionRequest = z.infer<typeof sectionRequestSchema>
 
 export const insightsRequestSchema = z.object({
   input: analysisInputSchema,
+  language: z.enum(LANGUAGES).optional(),
   sections: z.array(z.object({
     id: z.enum(SECTION_IDS),
     data: z.unknown(),
@@ -175,6 +181,7 @@ export function parseSectionResult(raw: unknown): SectionResult {
     model: z.string(),
     generatedAt: z.string(),
     isMock: z.boolean(),
+    language: z.enum(LANGUAGES).optional(),
   }).parse(raw)
   const data = sectionSchemas[base.id].parse(base.data)
   return { ...base, data } as SectionResult
@@ -186,5 +193,15 @@ export function parseInsightsResult(raw: unknown): InsightsResult {
     model: z.string(),
     generatedAt: z.string(),
     isMock: z.boolean(),
+    language: z.enum(LANGUAGES).optional(),
   }).parse(raw)
 }
+
+export const translationRequestSchema = z.object({
+  target: z.enum(LANGUAGES),
+  kind: z.union([z.enum(SECTION_IDS), z.literal('insights')]),
+  data: z.unknown(),
+  sources: z.array(sourceSchema).optional(),
+  codeChecks: z.array(codeCheckSchema).optional(),
+})
+export type TranslationRequest = z.infer<typeof translationRequestSchema>

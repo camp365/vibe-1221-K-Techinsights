@@ -5,7 +5,7 @@ import type { AnalysisInput } from '../../shared/schema.ts'
 import { analyzeSection, errorMessage } from './api.ts'
 
 const input: AnalysisInput = {
-  topic: '산업용 AIoT 진동 센서', description: '', applicationField: '', competitors: '', region: '글로벌', sections: ['market'],
+  topic: '산업용 AIoT 진동 센서', description: '', applicationField: '', competitors: '', region: '글로벌', language: 'ko', sections: ['market'],
 }
 
 const reply = (status: number, body: unknown, raw = false) =>

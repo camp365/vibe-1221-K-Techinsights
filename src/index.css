@@ -3,13 +3,88 @@
 @theme {
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   --color-paper: #f7f8f6;
+  --color-surface: #ffffff;
   --color-ink: #18222b;
   --color-accent: #0b6b66;
+  --color-accent-hover: #095753;
   --color-accent-soft: #e3efed;
+  --color-on-accent: #ffffff;
   --color-warn: #b4540a;
   --color-warn-soft: #fbeee2;
+  --color-warn-mid: #fdf7ec;
+  --color-on-warn: #ffffff;
   --color-muted: #55626c;
+  --color-faint: #8a959c;
   --color-line: #d9ded9;
+  --color-chart-forecast: #8fbfba;
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #12181c;
+  --color-surface: #1b242b;
+  --color-ink: #e4eaed;
+  --color-accent: #5cc2b9;
+  --color-accent-hover: #7ad2ca;
+  --color-accent-soft: #1e3a38;
+  --color-on-accent: #0d1a19;
+  --color-warn: #f0a05a;
+  --color-warn-soft: #3a2a1b;
+  --color-warn-mid: #2e2820;
+  --color-on-warn: #1f1408;
+  --color-muted: #a3b0b8;
+  --color-faint: #7d8a92;
+  --color-line: #344049;
+  --color-chart-forecast: #3f7f79;
+}
+
+:root[data-theme='dark'] .recharts-cartesian-axis-tick-value {
+  fill: var(--color-muted) !important;
+}
+
+:root[data-theme='dark'] .recharts-cartesian-axis-line,
+:root[data-theme='dark'] .recharts-cartesian-axis-tick-line {
+  stroke: var(--color-line);
+}
+
+:root[data-theme='dark'] .recharts-legend-item-text {
+  color: var(--color-muted) !important;
+}
+
+:root[data-theme='dark'] .recharts-default-tooltip {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-line) !important;
+  color: var(--color-ink);
+}
+
+:root[data-theme='dark'] .recharts-tooltip-item,
+:root[data-theme='dark'] .recharts-tooltip-label {
+  color: var(--color-ink) !important;
+}
+
+:root[data-theme='dark'] .recharts-tooltip-cursor {
+  fill: rgb(255 255 255 / 0.06);
+}
+
+@keyframes language-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.language-loading-icon {
+  animation: language-loading-spin 0.8s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-loading-icon {
+    animation-duration: 2.4s;
+  }
 }
 
 @layer base {
@@ -42,26 +117,37 @@
     @apply w-full border-collapse text-sm;
   }
   .data-table th {
-    @apply border-b border-line bg-paper px-3 py-2 text-left align-bottom font-semibold whitespace-nowrap;
+    @apply border-b border-line bg-paper px-3 py-2 text-left align-bottom font-semibold whitespace-normal;
+    overflow-wrap: break-word;
   }
   .data-table td {
     @apply border-b border-line px-3 py-2 align-top;
     overflow-wrap: break-word;
   }
+  :root[lang='ja'] .data-table th,
+  :root[lang='ja'] .data-table td,
+  [data-language-pane='ja'] .data-table th,
+  [data-language-pane='ja'] .data-table td {
+    word-break: normal;
+  }
+  [data-language-pane]:not([data-language-pane='ja']) .data-table th,
+  [data-language-pane]:not([data-language-pane='ja']) .data-table td {
+    word-break: keep-all;
+  }
   .btn-primary {
-    @apply btn border-accent bg-accent text-white hover:bg-[#095753];
+    @apply btn border-accent bg-accent text-on-accent hover:bg-accent-hover;
   }
   .btn-secondary {
-    @apply btn border-line bg-white text-ink hover:border-accent hover:text-accent;
+    @apply btn border-line bg-surface text-ink hover:border-accent hover:text-accent;
   }
   .btn-warn {
-    @apply btn border-warn bg-white text-warn hover:bg-warn-soft;
+    @apply btn border-warn bg-surface text-warn hover:bg-warn-soft;
   }
   .field {
-    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink placeholder:text-[#8a959c] aria-invalid:border-warn;
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-faint aria-invalid:border-warn;
   }
   .card {
-    @apply rounded-lg border border-line bg-white p-4 sm:p-6;
+    @apply rounded-lg border border-line bg-surface p-4 sm:p-6;
   }
 }
 
@@ -93,8 +179,37 @@
   @apply my-3 w-full border-collapse text-sm;
 }
 .report-md th {
-  @apply border-b border-line bg-paper px-3 py-2 text-left font-semibold whitespace-nowrap;
+  @apply border-b border-line bg-paper px-3 py-2 text-left align-bottom font-semibold whitespace-normal;
+  overflow-wrap: break-word;
 }
 .report-md td {
   @apply border-b border-line px-3 py-2 align-top;
+  overflow-wrap: break-word;
+}
+:root[lang='ja'] .report-md th,
+:root[lang='ja'] .report-md td,
+[data-language-pane='ja'] .report-md th,
+[data-language-pane='ja'] .report-md td {
+  word-break: normal;
+}
+[data-language-pane]:not([data-language-pane='ja']) .report-md th,
+[data-language-pane]:not([data-language-pane='ja']) .report-md td {
+  word-break: keep-all;
+}
+
+.language-pane-hidden {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media print {
+  .language-pane-hidden {
+    display: none;
+  }
 }

@@ -1,3 +1,5 @@
+import type { Language } from './language.ts'
+import { MESSAGES } from './messages.ts'
 import type { CodeCheckStatus, SectionResult } from './schema.ts'
 
 export const NA = '공개 정보 없음'
@@ -11,20 +13,25 @@ export const ERROR_MESSAGES = {
   504: '조사 시간이 초과되었습니다. 이 항목만 다시 시도해 주세요.',
 } as const
 
-export const fmtNum = (n: number | null | undefined, maxDigits = 2) =>
-  n == null || !Number.isFinite(n) ? NA : n.toLocaleString('en-US', { maximumFractionDigits: maxDigits })
+export const naText = (language: Language = 'ko') => MESSAGES[language].format.na
 
-export const fmtYear = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? NA : String(Math.round(n)))
+export const fmtNum = (n: number | null | undefined, maxDigits = 2, language: Language = 'ko') =>
+  n == null || !Number.isFinite(n) ? naText(language) : n.toLocaleString('en-US', { maximumFractionDigits: maxDigits })
 
-export const fmtPct = (n: number | null | undefined) => (n == null ? NA : `${fmtNum(n, 1)}%`)
+export const fmtYear = (n: number | null | undefined, language: Language = 'ko') =>
+  n == null || !Number.isFinite(n) ? naText(language) : String(Math.round(n))
 
-export const fmtText = (s: string | null | undefined) => (s == null || s.trim() === '' ? NA : s)
+export const fmtPct = (n: number | null | undefined, language: Language = 'ko') =>
+  n == null ? naText(language) : `${fmtNum(n, 1, language)}%`
 
-export const fmtList = (list: string[]) => (list.length === 0 ? NA : list.join(', '))
+export const fmtText = (s: string | null | undefined, language: Language = 'ko') =>
+  s == null || s.trim() === '' ? naText(language) : s
 
-export function fmtPrice(min: number | null, max: number | null, currency: string | null) {
-  if (min == null && max == null) return NA
-  const cur = currency ?? '통화 미상'
+export const fmtList = (list: string[], language: Language = 'ko') => (list.length === 0 ? naText(language) : list.join(', '))
+
+export function fmtPrice(min: number | null, max: number | null, currency: string | null, language: Language = 'ko') {
+  if (min == null && max == null) return naText(language)
+  const cur = currency ?? MESSAGES[language].format.unknownCurrency
   if (min != null && max != null && min !== max) return `${cur} ${fmtNum(min)} ~ ${fmtNum(max)}`
   return `${cur} ${fmtNum(min ?? max)}`
 }

@@ -20,14 +20,15 @@ export default defineHandler(async (event): Promise<InsightsResult> => {
 
   if (serverConfig().mock) {
     await mockDelay()
-    return mockInsights()
+    return { ...mockInsights(), language: 'ko' }
   }
 
   requireApiKey()
   try {
-    const { data, model } = await runInsights(buildInsightPrompt(body.input, sections, body.failed))
+    const language = body.language ?? body.input.language ?? 'ko'
+    const { data, model } = await runInsights(buildInsightPrompt(body.input, sections, body.failed, language))
     const known = new Set(sections.map((s) => s.id))
-    return { data: keepKnownEvidence(data, known), model, generatedAt: new Date().toISOString(), isMock: false }
+    return { data: keepKnownEvidence(data, known), model, generatedAt: new Date().toISOString(), isMock: false, language }
   } catch (e) {
     throw toHttpError(e, 'insights')
   }

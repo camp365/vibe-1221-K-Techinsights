@@ -1,7 +1,8 @@
 import { ERROR_MESSAGES } from '../../shared/format.ts'
 import {
   parseInsightsResult, parseSectionResult,
-  type AnalysisInput, type HealthResponse, type InsightsRequest, type InsightsResult, type SectionId, type SectionResult,
+  type AnalysisInput, type CodeCheck, type HealthResponse, type InsightsRequest, type InsightsResult,
+  type SectionId, type SectionResult, type Source, type TranslationRequest,
 } from '../../shared/schema.ts'
 
 const ACCESS_CODE_KEY = 'krnd.accessCode'
@@ -73,6 +74,21 @@ export async function requestInsights(body: InsightsRequest, signal?: AbortSigna
   } catch {
     throw new ApiError(502, STATUS_MESSAGES[502])
   }
+}
+
+export type TranslationResponse = {
+  data: unknown
+  sources: Source[]
+  codeChecks: CodeCheck[] | null
+}
+
+export async function requestTranslation(body: TranslationRequest, signal?: AbortSignal): Promise<TranslationResponse> {
+  const raw = await postJson('/api/translate', body, signal)
+  const p = raw as Partial<TranslationResponse> | null
+  if (!p || typeof p !== 'object' || p.data == null || !Array.isArray(p.sources)) {
+    throw new ApiError(502, STATUS_MESSAGES[502])
+  }
+  return { data: p.data, sources: p.sources, codeChecks: p.codeChecks ?? null }
 }
 
 export async function fetchHealth(): Promise<HealthResponse | null> {
