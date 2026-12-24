@@ -8,12 +8,16 @@
 - 공개된 정보가 없으면 해당 값을 확인할 수 없다고 표시합니다.
 - 출처 번호 정리, 근거 배지, CAGR 검산, KSIC·IPC 검증은 GPT가 아니라 코드가 처리합니다.
 
+배포 주소: https://vibe-1221-k-techinsights.vercel.app  
+소스 코드: https://github.com/camp365/vibe-1221-K-Techinsights
+
 ## 주요 기능
 
 ### 조사와 보고서
 
 - 입력 화면에서 기술·제품명(필수, 2~100자), 기술 설명, 관심 적용 분야, 알고 있는 경쟁사, 대상 지역, 조사 항목을 입력합니다.
 - 대상 지역은 글로벌, 한국, 북미, 유럽, 아시아 중에서 고릅니다.
+- 조사 항목은 글로벌 시장 규모, 경쟁사 분석, 가격대·제품 스펙, 한국표준산업분류, 특허 국제분류, R&D 트렌드, 공급망 리스크, 적용 분야별 성장성입니다.
 - 조사 항목은 최대 3개씩 동시에 요청합니다. 분석 중에는 중지할 수 있고, 실패한 항목만 다시 시도할 수 있습니다.
 - 분석 결과에서 `인사이트 보기 →`로 종합 인사이트를 확인합니다.
 - 인사이트 화면의 `인사이트 복사`는 인사이트 내용만 복사합니다.
@@ -70,6 +74,7 @@ npm run dev             # http://localhost:3000 (화면과 API가 함께 뜹니�
 
 - 어떤 변수에도 `VITE_` 접두사를 붙이지 마세요. 붙이면 브라우저 코드에 값이 들어갑니다.
 - `.env`는 `.gitignore`에 있어 커밋되지 않습니다. 예시는 `.env.example`에 있습니다.
+- Vercel CLI로 프로젝트를 연결하면 `.env.local`에 `VERCEL_OIDC_TOKEN`이 생길 수 있습니다. 이 앱은 그 값을 사용하지 않으며, `.env.local`도 커밋되지 않습니다.
 
 ## KSIC 코드표
 
@@ -85,9 +90,17 @@ npm run ksic:import -- ./ksic11.csv --code=분류코드 --name=분류명   # 열
 - 엑셀에서 앞자리 0이 빠진 코드(예: `1110`)가 있으면 경고합니다. 코드 열을 텍스트 형식으로 저장해 주세요.
 - 가져온 뒤 개발 서버를 다시 시작하고, 배포 환경에도 반영하려면 커밋 후 다시 배포합니다.
 
-## 배포 (GitHub → Vercel)
+## 배포
 
-소스 코드 저장소: https://github.com/camp365/vibe-1221-K-Techinsights
+현재 상태
+
+- GitHub 저장소 `camp365/vibe-1221-K-Techinsights`의 `main`에 코드가 올라가 있습니다.
+- Vercel 팀 `edu-a4f8`의 프로젝트 `vibe-1221-k-techinsights`에 배포되어 있습니다.
+- 프로덕션 주소는 https://vibe-1221-k-techinsights.vercel.app 입니다.
+- Vercel 프로젝트는 Node.js `22.x`, Framework `Nitro`로 설정되어 있습니다.
+- GitHub 저장소와 Vercel의 자동 배포 연결은 아직 되어 있지 않습니다. 코드를 바꾼 뒤에는 GitHub에 올리고 Vercel에 다시 배포해야 합니다.
+
+다시 배포할 때
 
 1. `.env`가 커밋되지 않았는지 확인합니다.
    ```bash
@@ -95,15 +108,14 @@ npm run ksic:import -- ./ksic11.csv --code=분류코드 --name=분류명   # 열
    git log --all --oneline -- .env   # 아무것도 나오지 않아야 합니다
    ```
 2. GitHub 저장소 `camp365/vibe-1221-K-Techinsights`에 코드를 올립니다.
-3. [Vercel](https://vercel.com/new)에서 저장소를 Import합니다. 빌드 설정(Framework, Build Command, Output)은 자동 감지값을 그대로 둡니다.
-4. Vercel 프로젝트의 Settings → Environment Variables에 아래 값을 넣고 배포합니다.
+3. Vercel 프로젝트의 Settings → Environment Variables에 아래 값을 확인합니다.
    - `OPENAI_API_KEY`
    - `OPENAI_MODEL` = `gpt-6-luna`
    - `MOCK_MODE` = `false`
 
    환경변수를 바꾸면 **다시 배포해야** 반영됩니다 (Deployments → 최신 배포 → Redeploy).
-5. 확인
-   - `https://<배포 주소>/api/health`가 `{"ok":true,"hasApiKey":true,...}`를 반환합니다. 키 값은 반환하지 않습니다.
+4. 확인
+   - `https://vibe-1221-k-techinsights.vercel.app/api/health`가 `{"ok":true,"hasApiKey":true,...}`를 반환합니다. 키 값은 반환하지 않습니다.
    - 브라우저 개발자 도구(Network, Sources)에서 API 키가 보이지 않습니다.
    - 1건을 분석한 뒤 보고서를 내려받습니다.
 
