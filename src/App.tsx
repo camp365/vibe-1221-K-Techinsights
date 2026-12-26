@@ -40,7 +40,8 @@ export default function App() {
 function AppContent({ language }: { language: Language }) {
   const t = MESSAGES[language]
   const { analysis: original, history, start, retry, stop, clear, generateInsights, openHistory, removeHistory, clearHistory } = useAnalysis()
-  const [screen, setScreen] = useState<Screen>(() => (original ? 'result' : 'input'))
+  // Always open on the input screen. A saved analysis stays available from history and the stepper.
+  const [screen, setScreen] = useState<Screen>('input')
   const [activeSection, setActiveSection] = useState<SectionId | null>(null)
   const priorityActive = original
     ? (activeSection && original.input.sections.includes(activeSection) ? activeSection : original.input.sections[0] ?? null)
